@@ -95,7 +95,7 @@ The production build is written to `dist/`. Vite normally serves the preview at 
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | `https://kinetic-cut-backend-fastapi.vercel.app/api/v1` | Browser-facing API base URL, including `/api/v1`. |
+| `VITE_API_BASE_URL` | `/api/v1` | Browser-facing API base URL. Leave unset to use the same-origin proxy. |
 
 Vite embeds `VITE_` variables into client-side assets at build time. **They are public configuration, not secrets.** Do not put API keys, database credentials, signing keys, or other secrets in frontend environment variables. Restart the development server after changing `.env`, and rebuild for production changes.
 
@@ -203,10 +203,10 @@ Processing requires the app to be open or foregrounded, connectivity, and a vali
 - The frontend stores the access token in memory and in browser `localStorage` under `kc_token`.
 - Protected requests send `Authorization: Bearer <token>` and use `credentials: "include"`.
 - On a protected `401`, the fetch wrapper attempts `POST /auth/refresh`, updates the access token, and retries the request. Concurrent refresh attempts share a promise.
-- If refresh is rejected as unauthorized or forbidden, the local token is cleared and the user is sent to login. A connectivity failure during refresh is reported instead of automatically treating it as an invalid session.
+- If refresh is rejected as unauthorized or forbidden, cached data and queued entries remain available; the user must sign in again to resume syncing. A connectivity failure is not treated as an invalid session.
 - Logout calls the backend logout endpoint and clears the local token and owner association.
 
-The refresh token is expected to be in a backend-managed HttpOnly cookie. A separate-origin deployment needs correctly configured CORS and cookie attributes. Cross-site cookie restrictions—particularly on mobile browsers—can still prevent refresh. If the backend uses `SameSite=Lax`, a truly cross-site frontend generally cannot rely on that cookie being sent with cross-site fetch requests; coordinate deployment and cookie settings with the backend operator.
+The refresh token is expected to be in a backend-managed HttpOnly cookie. By default the browser uses the same-origin `/api/v1` proxy, configured in Vite and `vercel.json`, so the cookie can be first-party. Existing users must sign in once after moving from the previous cross-site setup. The server still controls cookie expiration and revocation. A separate-origin deployment needs correctly configured CORS and cookie attributes. Cross-site cookie restrictions—particularly on mobile browsers—can still prevent refresh. If the backend uses `SameSite=Lax`, a truly cross-site frontend generally cannot rely on that cookie being sent with cross-site fetch requests; coordinate deployment and cookie settings with the backend operator.
 
 **Security considerations:** `localStorage` and IndexedDB are accessible to JavaScript running on the same origin and are not encrypted storage. Protect the site against cross-site scripting, serve over HTTPS, restrict backend CORS origins, and apply appropriate production security headers. Never put secrets in the frontend build. Users of shared devices should understand that local drafts can remain after logout.
 
@@ -334,10 +334,10 @@ The project requires Node 20 or later; `package.json` also contains a Workbox-re
 
 ## Deployment
 
-1. Configure `VITE_API_BASE_URL` in the hosting platform's build environment.
+1. Remove any existing `VITE_API_BASE_URL` build variable to use the same-origin proxy. If hosting somewhere other than Vercel, configure an equivalent HTTPS reverse proxy for `/api/v1/*` to the backend, forwarding cookies and `Set-Cookie` headers.
 2. Run `npm install` (or `npm ci`) and `npm run build` with Node 20 or later.
 3. Publish `dist/` over HTTPS.
-4. Configure SPA fallback to `index.html`. `vercel.json` supplies a rewrite for Vercel.
+4. Configure the API proxy before the SPA fallback to `index.html`. `vercel.json` supplies both rewrites for Vercel.
 5. Allow the exact frontend origin on the backend, including credentials where needed. Configure the refresh cookie and backend HTTPS settings for the deployment's site/origin relationship.
 6. Test registration, login, token refresh, logout, goal creation, both logging flows, installation, microphone permission, and offline behavior on target devices.
 
