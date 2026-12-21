@@ -97,6 +97,8 @@ The production build is written to `dist/`. Vite normally serves the preview at 
 | --- | --- | --- |
 | `VITE_API_BASE_URL` | `/api/v1` | Browser-facing API base URL. Leave unset to use the same-origin proxy. |
 
+The historical default `https://kinetic-cut-backend-fastapi.vercel.app/api/v1` is also routed through `/api/v1` for compatibility with existing Vercel environment settings; this requires the included proxy (or an equivalent reverse proxy). Other explicit backend URLs are used as configured.
+
 Vite embeds `VITE_` variables into client-side assets at build time. **They are public configuration, not secrets.** Do not put API keys, database credentials, signing keys, or other secrets in frontend environment variables. Restart the development server after changing `.env`, and rebuild for production changes.
 
 ## Application routes
@@ -321,6 +323,8 @@ The smoke suite defaults to `http://localhost:4173`. To point it at another prev
 ```bash
 SMOKE_BASE_URL=http://localhost:4173 npm run test:smoke
 ```
+
+To run the desktop, Android-sized, and iPhone-sized Chromium session checks, start the production preview on port 4174, then run `npm run test:session-devices`. These profiles use Chromium with emulated device settings; they do not test iOS Safari or a physical device.
 
 The browser tests **mock API responses** and do not modify a real account. They cover authentication refresh, mobile/desktop layouts, dashboard values, navigation, voice/text UI, offline drafts, retry safety, goal editing, and selected-date behavior. Chromium device-sized tests are not a substitute for real iOS Safari, Android, microphone, cookie, AI, or backend integration testing.
 

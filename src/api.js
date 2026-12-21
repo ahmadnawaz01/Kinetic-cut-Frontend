@@ -1,7 +1,10 @@
 import {cacheable,readSnapshot,writeSnapshot} from './cache';
 const LEGACY_BASE='https://kinetic-cut-backend-fastapi.vercel.app/api/v1';
-// The default reverse proxy makes the HttpOnly refresh cookie first-party on Safari.
-const BASE=(import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/,'');
+// Route the default backend through the same-origin proxy, including older deployments
+// that still set VITE_API_BASE_URL to the old direct backend URL. This keeps the
+// refresh cookie first-party in Safari. Other explicitly configured APIs are unchanged.
+const configuredBase=(import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/,'');
+const BASE=configuredBase===LEGACY_BASE?'/api/v1':configuredBase;
 // Preserve previously cached data when migrating the default backend to the proxy.
 const CACHE_BASE=BASE==='/api/v1'?LEGACY_BASE:BASE;
 let token=localStorage.getItem('kc_token');let refreshPromise;
