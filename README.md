@@ -189,24 +189,14 @@ A network failure after a save request does not prove that the backend failed to
 
 ## Offline behavior
 
-After signing in and opening the production PWA online at least once, cached application assets can be available offline. Backend data is not automatically available offline: the dashboard, history, goal updates, authentication, AI parsing, and final saves still require connectivity.
+After signing in and opening the production PWA online, the app caches its assets and account-scoped copies of the active goal, viewed dashboard dates, and history pages. It gradually downloads older history and dated dashboards while open and online. Only data successfully downloaded before going offline is available; allow time for history to finish. Cached data is marked as such and may be stale. Goal editing requires a connection.
 
-### Separate meal and activity drafts
+- Offline smart food-and-activity text or voice entries are stored on the device and automatically submitted when the app is open, online, and signed in.
+- Separate meal and activity captures are prepared for review after reconnecting; they are not logged until confirmed. Confirmed entries and deletions made offline are queued for automatic submission.
+- Queued changes are not included in server totals until synced. A connection loss or server error after sending a write can leave its outcome uncertain; check the dashboard for that date before manually retrying. There is no guaranteed duplicate-free retry without backend idempotency support.
+- The local sign-in and snapshots remain available offline. If the server rejects a session refresh, sign in again to resume sync. Refresh-cookie behavior depends on backend and browser settings.
 
-- Text and voice captures made while offline can be stored locally in IndexedDB.
-- When the app is open and connectivity returns, pending captures can be sent for **preview parsing**.
-- The user must still review and confirm the parsed entry before it is saved to the backend.
-- The original selected date is retained. Pending captures are associated with the locally recorded account owner.
-- Rate-limited or failed parsing remains pending for a later retry; reconnect processing is not an unrestricted retry loop.
-
-### Smart drafts
-
-- Offline smart-log entries are saved as local drafts.
-- They are **not automatically submitted** when connectivity returns, because the smart endpoint saves immediately.
-- Open a draft and explicitly submit it when ready.
-- If a previous submission has an unknown outcome, check the dashboard for that date before sending it again.
-
-Offline processing requires the app to be open, connectivity, and a valid session. It is not a background-sync guarantee. Browser storage can be unavailable, evicted, or cleared. Logging out removes the active account association but does not necessarily erase stored drafts; clearing site data removes local drafts and cached assets.
+Processing requires the app to be open or foregrounded, connectivity, and a valid session; iOS background syncing is not guaranteed. Browser storage can be unavailable, evicted, or cleared. Logging out removes the active account association but does not necessarily erase stored data; clearing site data removes local queues and cached assets.
 
 ## Authentication and security
 
@@ -285,7 +275,7 @@ kinetic/
 ├── src/
 │   ├── main.jsx              # Routes, screens, UI components, and interactions
 │   ├── api.js                # Fetch wrapper, token storage, and refresh handling
-│   ├── queue.js              # IndexedDB drafts and preview-sync logic
+│   ├── queue.js              # Account-scoped IndexedDB queue and sync logic
 │   ├── metrics.js            # Presentation helpers for calorie/balance states
 │   ├── style.css             # Application styles, responsive layout, and motion
 │   └── fonts.css             # Local font-face declarations
@@ -361,7 +351,7 @@ Do not expose the Vite development server as a production server. Its `allowedHo
 | Login works but session refresh fails | Check CORS credentials, exact allowed origin, cookie domain/path, `Secure`/`SameSite` attributes, and browser third-party-cookie restrictions. |
 | Microphone does not start | Use HTTPS or localhost, grant microphone permission, and check `MediaRecorder` support. Try text logging if the browser does not support recording. |
 | Audio upload is rejected | Record a shorter clip; hosting request limits can include multipart overhead. Check browser MIME support and backend/provider limits. |
-| A pending entry does not process | Open the app online, verify the session, inspect the entry's error, and use retry where available. Smart drafts require explicit submission. |
+| A pending entry does not process | Open the app online, verify the session, inspect the entry's error, and use retry where available. Smart entries sync automatically while the app is open and signed in; uncertain entries require review. |
 | A save reports an unknown outcome | Check the selected day's dashboard or active goal before retrying to avoid duplicate entries or goals. |
 | Refreshing a route returns 404 | Configure the static host's SPA fallback to `index.html`. |
 | An install option is missing | Use a supported browser over HTTPS, check the generated manifest/service worker, and follow the platform's installation procedure. |
